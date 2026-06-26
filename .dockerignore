@@ -1,0 +1,13 @@
+.git
+.kiro
+node_modules
+vendor
+storage/logs/*
+storage/framework/cache/*
+storage/framework/sessions/*
+storage/framework/views/*
+database/database.sqlite
+database/database.sqlite.bak
+database/fresh.sqlite
+.env
+*.md

@@ -1,0 +1,2130 @@
+{
+    "openapi": "3.0.0",
+    "info": {
+        "title": "Cinema Booking API",
+        "description": "Backend API for the online Cinema Booking application.",
+        "version": "1.0.0"
+    },
+    "servers": [
+        {
+            "url": "/api/v1",
+            "description": "API v1"
+        }
+    ],
+    "paths": {
+        "/orders/{orderId}/confirm": {
+            "post": {
+                "tags": [
+                    "Bookings"
+                ],
+                "summary": "Confirm a booking",
+                "description": "Confirms the booking for a paid order: atomically flips every seat from LOCKED to BOOKED, creates a unique booking reference, records the confirmation email, and returns the confirmation. Idempotent per order.",
+                "operationId": "confirmBooking",
+                "parameters": [
+                    {
+                        "name": "orderId",
+                        "in": "path",
+                        "description": "UUID of the order to confirm",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Booking confirmed (or existing booking returned on idempotent replay)",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "data": {
+                                            "properties": {
+                                                "booking_reference": {
+                                                    "type": "string",
+                                                    "example": "BK-AB12CD34EF"
+                                                },
+                                                "order_id": {
+                                                    "type": "string",
+                                                    "format": "uuid"
+                                                },
+                                                "movie_title": {
+                                                    "type": "string"
+                                                },
+                                                "seat_ids": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "string",
+                                                        "format": "uuid"
+                                                    }
+                                                },
+                                                "seats": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "object"
+                                                    }
+                                                },
+                                                "showtime": {
+                                                    "type": "object"
+                                                },
+                                                "total_paid": {
+                                                    "type": "string",
+                                                    "example": "7100.00"
+                                                },
+                                                "email_recorded": {
+                                                    "type": "boolean",
+                                                    "example": true
+                                                }
+                                            },
+                                            "type": "object"
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "Payment was not successful, or one or more seats are no longer reserved",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "error": {
+                                            "properties": {
+                                                "code": {
+                                                    "type": "string",
+                                                    "example": "CONFLICT"
+                                                },
+                                                "category": {
+                                                    "type": "string",
+                                                    "example": "conflict"
+                                                },
+                                                "message": {
+                                                    "type": "string"
+                                                },
+                                                "details": {
+                                                    "type": "object"
+                                                }
+                                            },
+                                            "type": "object"
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Order not found",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "error": {
+                                            "properties": {
+                                                "code": {
+                                                    "type": "string",
+                                                    "example": "NOT_FOUND"
+                                                },
+                                                "category": {
+                                                    "type": "string",
+                                                    "example": "not_found"
+                                                },
+                                                "message": {
+                                                    "type": "string"
+                                                },
+                                                "details": {
+                                                    "type": "object"
+                                                }
+                                            },
+                                            "type": "object"
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Malformed order identifier",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "error": {
+                                            "properties": {
+                                                "code": {
+                                                    "type": "string",
+                                                    "example": "VALIDATION_ERROR"
+                                                },
+                                                "category": {
+                                                    "type": "string",
+                                                    "example": "validation"
+                                                },
+                                                "message": {
+                                                    "type": "string"
+                                                },
+                                                "details": {
+                                                    "type": "object"
+                                                }
+                                            },
+                                            "type": "object"
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/bookings/{bookingReference}": {
+            "get": {
+                "tags": [
+                    "Bookings"
+                ],
+                "summary": "Retrieve a booking confirmation",
+                "description": "Returns the confirmation for a booking reference: movie title, seat identifiers, showtime, and total amount paid.",
+                "operationId": "getBooking",
+                "parameters": [
+                    {
+                        "name": "bookingReference",
+                        "in": "path",
+                        "description": "The booking reference issued at confirmation",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "example": "BK-AB12CD34EF"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Booking confirmation returned successfully",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "data": {
+                                            "properties": {
+                                                "booking_reference": {
+                                                    "type": "string",
+                                                    "example": "BK-AB12CD34EF"
+                                                },
+                                                "order_id": {
+                                                    "type": "string",
+                                                    "format": "uuid"
+                                                },
+                                                "movie_title": {
+                                                    "type": "string"
+                                                },
+                                                "seat_ids": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "string",
+                                                        "format": "uuid"
+                                                    }
+                                                },
+                                                "seats": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "object"
+                                                    }
+                                                },
+                                                "showtime": {
+                                                    "type": "object"
+                                                },
+                                                "total_paid": {
+                                                    "type": "string",
+                                                    "example": "7100.00"
+                                                },
+                                                "email_recorded": {
+                                                    "type": "boolean",
+                                                    "example": true
+                                                }
+                                            },
+                                            "type": "object"
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Booking not found",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "error": {
+                                            "properties": {
+                                                "code": {
+                                                    "type": "string",
+                                                    "example": "NOT_FOUND"
+                                                },
+                                                "category": {
+                                                    "type": "string",
+                                                    "example": "not_found"
+                                                },
+                                                "message": {
+                                                    "type": "string"
+                                                },
+                                                "details": {
+                                                    "type": "object"
+                                                }
+                                            },
+                                            "type": "object"
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/locations/{locationId}/cinemas": {
+            "get": {
+                "tags": [
+                    "Catalog"
+                ],
+                "summary": "List cinemas for a location",
+                "description": "Returns all cinemas associated with the given location. Returns an empty array if the location exists but has no cinemas.",
+                "operationId": "listCinemasByLocation",
+                "parameters": [
+                    {
+                        "name": "locationId",
+                        "in": "path",
+                        "description": "UUID of the location",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "List of cinemas (may be empty)",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "properties": {
+                                                    "id": {
+                                                        "type": "string",
+                                                        "format": "uuid"
+                                                    },
+                                                    "name": {
+                                                        "type": "string"
+                                                    }
+                                                },
+                                                "type": "object"
+                                            }
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Location not found"
+                    }
+                }
+            }
+        },
+        "/cinemas/{cinemaId}/halls": {
+            "get": {
+                "tags": [
+                    "Catalog"
+                ],
+                "summary": "List halls for a cinema",
+                "description": "Returns each hall with its name, screen format, and ticket price range (min/max of seat base prices in NGN).",
+                "operationId": "listHallsByCinema",
+                "parameters": [
+                    {
+                        "name": "cinemaId",
+                        "in": "path",
+                        "description": "UUID of the cinema",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "List of halls (may be empty)",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "properties": {
+                                                    "id": {
+                                                        "type": "string",
+                                                        "format": "uuid"
+                                                    },
+                                                    "name": {
+                                                        "type": "string"
+                                                    },
+                                                    "screen_format": {
+                                                        "type": "string"
+                                                    },
+                                                    "price_range": {
+                                                        "properties": {
+                                                            "min": {
+                                                                "type": "string",
+                                                                "example": "1500.00"
+                                                            },
+                                                            "max": {
+                                                                "type": "string",
+                                                                "example": "8000.00"
+                                                            }
+                                                        },
+                                                        "type": "object"
+                                                    }
+                                                },
+                                                "type": "object"
+                                            }
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Cinema not found"
+                    }
+                }
+            }
+        },
+        "/showtimes": {
+            "get": {
+                "tags": [
+                    "Catalog"
+                ],
+                "summary": "List showtimes for a movie, hall, and date",
+                "description": "Returns available time slots for a specific movie/hall/date combination. Returns 422 with an explicit empty result set when the date is absent or not in ISO 8601 date format.",
+                "operationId": "listShowtimes",
+                "parameters": [
+                    {
+                        "name": "movieId",
+                        "in": "query",
+                        "description": "UUID of the movie",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    },
+                    {
+                        "name": "hallId",
+                        "in": "query",
+                        "description": "UUID of the hall",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    },
+                    {
+                        "name": "date",
+                        "in": "query",
+                        "description": "Date in ISO 8601 format (YYYY-MM-DD)",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "date",
+                            "example": "2025-07-15"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "List of showtimes (may be empty)",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "properties": {
+                                                    "showtime_id": {
+                                                        "type": "string",
+                                                        "format": "uuid"
+                                                    },
+                                                    "start_time": {
+                                                        "type": "string",
+                                                        "format": "date-time"
+                                                    },
+                                                    "ticket_price": {
+                                                        "type": "string",
+                                                        "example": "3500.00"
+                                                    }
+                                                },
+                                                "type": "object"
+                                            }
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Movie or hall not found"
+                    },
+                    "422": {
+                        "description": "Invalid or missing date parameter – response includes an explicit empty data array",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {}
+                                        },
+                                        "error": {
+                                            "properties": {
+                                                "code": {
+                                                    "type": "string",
+                                                    "example": "VALIDATION_ERROR"
+                                                },
+                                                "category": {
+                                                    "type": "string",
+                                                    "example": "validation"
+                                                },
+                                                "message": {
+                                                    "type": "string"
+                                                },
+                                                "details": {
+                                                    "type": "object"
+                                                }
+                                            },
+                                            "type": "object"
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/fnb": {
+            "get": {
+                "tags": [
+                    "Food & Beverages"
+                ],
+                "summary": "Browse the grouped food and beverage catalog",
+                "description": "Returns all available FNB items grouped into exactly three fixed categories: Combo, Food/Snacks, and Beverages. Empty categories are included as empty collections. On retrieval failure, returns 503 with no catalog data.",
+                "operationId": "listFnbItems",
+                "responses": {
+                    "200": {
+                        "description": "Grouped FNB catalog",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "data": {
+                                            "properties": {
+                                                "categories": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "properties": {
+                                                            "label": {
+                                                                "type": "string",
+                                                                "example": "Combo"
+                                                            },
+                                                            "items": {
+                                                                "type": "array",
+                                                                "items": {
+                                                                    "properties": {
+                                                                        "id": {
+                                                                            "type": "string",
+                                                                            "format": "uuid",
+                                                                            "example": "550e8400-e29b-41d4-a716-446655440000"
+                                                                        },
+                                                                        "name": {
+                                                                            "type": "string",
+                                                                            "example": "Popcorn Combo"
+                                                                        },
+                                                                        "description": {
+                                                                            "type": "string",
+                                                                            "example": "Large popcorn with a medium drink"
+                                                                        },
+                                                                        "price": {
+                                                                            "type": "string",
+                                                                            "example": "2500.00"
+                                                                        }
+                                                                    },
+                                                                    "type": "object"
+                                                                }
+                                                            }
+                                                        },
+                                                        "type": "object"
+                                                    }
+                                                }
+                                            },
+                                            "type": "object"
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "503": {
+                        "description": "Catalog retrieval failed — no catalog data returned",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "error": {
+                                            "properties": {
+                                                "code": {
+                                                    "type": "string",
+                                                    "example": "SERVICE_UNAVAILABLE"
+                                                },
+                                                "category": {
+                                                    "type": "string",
+                                                    "example": "unavailable"
+                                                },
+                                                "message": {
+                                                    "type": "string",
+                                                    "example": "The catalog could not be retrieved"
+                                                },
+                                                "details": {
+                                                    "type": "object"
+                                                }
+                                            },
+                                            "type": "object"
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/showtimes/{showtimeId}/seats/{seatId}/lock": {
+            "post": {
+                "tags": [
+                    "Seat Locking"
+                ],
+                "summary": "Acquire a seat lock",
+                "description": "Atomically locks an AVAILABLE seat for the requesting customer. On success returns a Lock_Token valid for 120 seconds. On conflict returns the specific conflict reason.",
+                "operationId": "acquireSeatLock",
+                "parameters": [
+                    {
+                        "name": "showtimeId",
+                        "in": "path",
+                        "description": "UUID of the showtime",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid",
+                            "example": "550e8400-e29b-41d4-a716-446655440000"
+                        }
+                    },
+                    {
+                        "name": "seatId",
+                        "in": "path",
+                        "description": "UUID of the seat",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid",
+                            "example": "660e8400-e29b-41d4-a716-446655440001"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "Seat lock acquired successfully",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "data": {
+                                            "properties": {
+                                                "lock_token": {
+                                                    "description": "Globally unique lock token",
+                                                    "type": "string",
+                                                    "format": "uuid"
+                                                },
+                                                "seat_id": {
+                                                    "type": "string",
+                                                    "format": "uuid"
+                                                },
+                                                "showtime_id": {
+                                                    "type": "string",
+                                                    "format": "uuid"
+                                                },
+                                                "status": {
+                                                    "type": "string",
+                                                    "example": "LOCKED"
+                                                },
+                                                "expires_in": {
+                                                    "description": "TTL in seconds",
+                                                    "type": "integer",
+                                                    "example": 120
+                                                }
+                                            },
+                                            "type": "object"
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "Seat is already locked, booked, or unavailable",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "error": {
+                                            "properties": {
+                                                "code": {
+                                                    "type": "string",
+                                                    "enum": [
+                                                        "SEAT_ALREADY_LOCKED",
+                                                        "SEAT_ALREADY_BOOKED",
+                                                        "SEAT_UNAVAILABLE"
+                                                    ]
+                                                },
+                                                "category": {
+                                                    "type": "string",
+                                                    "example": "conflict"
+                                                },
+                                                "message": {
+                                                    "type": "string"
+                                                },
+                                                "details": {
+                                                    "type": "object"
+                                                }
+                                            },
+                                            "type": "object"
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Showtime not found",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "error": {
+                                            "properties": {
+                                                "code": {
+                                                    "type": "string",
+                                                    "example": "NOT_FOUND"
+                                                },
+                                                "category": {
+                                                    "type": "string",
+                                                    "example": "not_found"
+                                                },
+                                                "message": {
+                                                    "type": "string"
+                                                },
+                                                "details": {
+                                                    "type": "object"
+                                                }
+                                            },
+                                            "type": "object"
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Missing or malformed identifier",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "error": {
+                                            "properties": {
+                                                "code": {
+                                                    "type": "string",
+                                                    "example": "VALIDATION_ERROR"
+                                                },
+                                                "category": {
+                                                    "type": "string",
+                                                    "example": "validation"
+                                                },
+                                                "message": {
+                                                    "type": "string"
+                                                },
+                                                "details": {
+                                                    "type": "object"
+                                                }
+                                            },
+                                            "type": "object"
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/locks/{lockToken}/extend": {
+            "post": {
+                "tags": [
+                    "Seat Locking"
+                ],
+                "summary": "Extend a seat lock TTL",
+                "description": "Resets the TTL of an active seat lock to 120 seconds from the time of the request. Expired or unknown token returns 404.",
+                "operationId": "extendSeatLock",
+                "parameters": [
+                    {
+                        "name": "lockToken",
+                        "in": "path",
+                        "description": "The lock token issued at acquisition",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Lock TTL reset successfully",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "data": {
+                                            "properties": {
+                                                "lock_token": {
+                                                    "type": "string",
+                                                    "format": "uuid"
+                                                },
+                                                "expires_in": {
+                                                    "type": "integer",
+                                                    "example": 120
+                                                }
+                                            },
+                                            "type": "object"
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Lock token not found or expired",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "error": {
+                                            "properties": {
+                                                "code": {
+                                                    "type": "string",
+                                                    "example": "NOT_FOUND"
+                                                },
+                                                "category": {
+                                                    "type": "string",
+                                                    "example": "not_found"
+                                                },
+                                                "message": {
+                                                    "type": "string"
+                                                },
+                                                "details": {
+                                                    "type": "object"
+                                                }
+                                            },
+                                            "type": "object"
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Lock belongs to a different customer",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "error": {
+                                            "properties": {
+                                                "code": {
+                                                    "type": "string",
+                                                    "example": "AUTHORIZATION_ERROR"
+                                                },
+                                                "category": {
+                                                    "type": "string",
+                                                    "example": "authorization"
+                                                },
+                                                "message": {
+                                                    "type": "string"
+                                                },
+                                                "details": {
+                                                    "type": "object"
+                                                }
+                                            },
+                                            "type": "object"
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/locks/{lockToken}": {
+            "delete": {
+                "tags": [
+                    "Seat Locking"
+                ],
+                "summary": "Release a seat lock",
+                "description": "Releases the caller's active seat lock, setting the seat back to AVAILABLE and publishing a real-time update. Wrong owner returns 403; unknown or expired token returns 404.",
+                "operationId": "releaseSeatLock",
+                "parameters": [
+                    {
+                        "name": "lockToken",
+                        "in": "path",
+                        "description": "The lock token issued at acquisition",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Lock released, seat is now AVAILABLE",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "data": {
+                                            "properties": {
+                                                "seat_id": {
+                                                    "type": "string",
+                                                    "format": "uuid"
+                                                },
+                                                "status": {
+                                                    "type": "string",
+                                                    "example": "AVAILABLE"
+                                                }
+                                            },
+                                            "type": "object"
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Lock belongs to a different customer",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "error": {
+                                            "properties": {
+                                                "code": {
+                                                    "type": "string",
+                                                    "example": "AUTHORIZATION_ERROR"
+                                                },
+                                                "category": {
+                                                    "type": "string",
+                                                    "example": "authorization"
+                                                },
+                                                "message": {
+                                                    "type": "string"
+                                                },
+                                                "details": {
+                                                    "type": "object"
+                                                }
+                                            },
+                                            "type": "object"
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Lock token not found or expired",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "error": {
+                                            "properties": {
+                                                "code": {
+                                                    "type": "string",
+                                                    "example": "NOT_FOUND"
+                                                },
+                                                "category": {
+                                                    "type": "string",
+                                                    "example": "not_found"
+                                                },
+                                                "message": {
+                                                    "type": "string"
+                                                },
+                                                "details": {
+                                                    "type": "object"
+                                                }
+                                            },
+                                            "type": "object"
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/movies": {
+            "get": {
+                "tags": [
+                    "Catalog"
+                ],
+                "summary": "Browse the grouped movie catalog",
+                "description": "Returns all movies grouped into exactly three fixed categories: New Releases, Popular in cinemas, and Recommended for you. Empty categories are included as empty collections.",
+                "operationId": "listMovies",
+                "responses": {
+                    "200": {
+                        "description": "Grouped movie catalog",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "data": {
+                                            "properties": {
+                                                "categories": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "properties": {
+                                                            "label": {
+                                                                "type": "string",
+                                                                "example": "New Releases"
+                                                            },
+                                                            "movies": {
+                                                                "type": "array",
+                                                                "items": {
+                                                                    "properties": {
+                                                                        "id": {
+                                                                            "type": "string",
+                                                                            "format": "uuid",
+                                                                            "example": "550e8400-e29b-41d4-a716-446655440000"
+                                                                        },
+                                                                        "title": {
+                                                                            "type": "string",
+                                                                            "example": "The Grand Illusion"
+                                                                        },
+                                                                        "poster_ref": {
+                                                                            "type": "string",
+                                                                            "example": "https://example.com/poster.jpg"
+                                                                        }
+                                                                    },
+                                                                    "type": "object"
+                                                                }
+                                                            }
+                                                        },
+                                                        "type": "object"
+                                                    }
+                                                }
+                                            },
+                                            "type": "object"
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/movies/{movieId}": {
+            "get": {
+                "tags": [
+                    "Catalog"
+                ],
+                "summary": "Get full movie detail",
+                "description": "Returns the full detail of a single movie including genres, release date, age rating, duration, rating, reviews, trailer, synopsis, cast, director and writers.",
+                "operationId": "getMovieDetail",
+                "parameters": [
+                    {
+                        "name": "movieId",
+                        "in": "path",
+                        "description": "UUID of the movie",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid",
+                            "example": "550e8400-e29b-41d4-a716-446655440000"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Movie detail",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "data": {
+                                            "properties": {
+                                                "id": {
+                                                    "type": "string",
+                                                    "format": "uuid"
+                                                },
+                                                "title": {
+                                                    "type": "string"
+                                                },
+                                                "genres": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "string"
+                                                    }
+                                                },
+                                                "release_date": {
+                                                    "type": "string",
+                                                    "format": "date"
+                                                },
+                                                "age_rating": {
+                                                    "type": "string"
+                                                },
+                                                "duration_minutes": {
+                                                    "type": "integer"
+                                                },
+                                                "aggregate_rating": {
+                                                    "type": "number",
+                                                    "format": "float"
+                                                },
+                                                "review_count": {
+                                                    "type": "integer"
+                                                },
+                                                "trailer_ref": {
+                                                    "type": "string"
+                                                },
+                                                "synopsis": {
+                                                    "type": "string"
+                                                },
+                                                "cast": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "string"
+                                                    }
+                                                },
+                                                "director": {
+                                                    "type": "string"
+                                                },
+                                                "writers": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "string"
+                                                    }
+                                                }
+                                            },
+                                            "type": "object"
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Movie not found"
+                    },
+                    "422": {
+                        "description": "Malformed or missing movie ID"
+                    }
+                }
+            }
+        },
+        "/orders": {
+            "post": {
+                "tags": [
+                    "Orders"
+                ],
+                "summary": "Assemble and price an order",
+                "description": "Builds a priced order from locked seats and selected FNB items, applies the service charge and an optional validated promo code, and returns the order summary with the total payable.",
+                "operationId": "assembleOrder",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "required": [
+                                    "showtime_id",
+                                    "seat_ids"
+                                ],
+                                "properties": {
+                                    "showtime_id": {
+                                        "type": "string",
+                                        "format": "uuid"
+                                    },
+                                    "seat_ids": {
+                                        "type": "array",
+                                        "items": {
+                                            "type": "string",
+                                            "format": "uuid"
+                                        }
+                                    },
+                                    "fnb": {
+                                        "type": "array",
+                                        "items": {
+                                            "properties": {
+                                                "fnb_item_id": {
+                                                    "type": "string",
+                                                    "format": "uuid"
+                                                },
+                                                "quantity": {
+                                                    "type": "integer",
+                                                    "maximum": 99,
+                                                    "minimum": 1
+                                                }
+                                            },
+                                            "type": "object"
+                                        }
+                                    },
+                                    "promo_code": {
+                                        "type": "string",
+                                        "nullable": true
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "Order assembled and priced successfully",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "data": {
+                                            "properties": {
+                                                "order_id": {
+                                                    "type": "string",
+                                                    "format": "uuid"
+                                                },
+                                                "status": {
+                                                    "type": "string",
+                                                    "example": "PENDING"
+                                                },
+                                                "showtime": {
+                                                    "type": "object"
+                                                },
+                                                "line_items": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "object"
+                                                    }
+                                                },
+                                                "pricing": {
+                                                    "type": "object"
+                                                },
+                                                "promo_code": {
+                                                    "type": "string",
+                                                    "nullable": true
+                                                }
+                                            },
+                                            "type": "object"
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "One or more seats are not locked by the requester",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "error": {
+                                            "properties": {
+                                                "code": {
+                                                    "type": "string",
+                                                    "example": "CONFLICT"
+                                                },
+                                                "category": {
+                                                    "type": "string",
+                                                    "example": "conflict"
+                                                },
+                                                "message": {
+                                                    "type": "string"
+                                                },
+                                                "details": {
+                                                    "type": "object"
+                                                }
+                                            },
+                                            "type": "object"
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Empty seat set, malformed input, or invalid promo code",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "error": {
+                                            "properties": {
+                                                "code": {
+                                                    "type": "string",
+                                                    "example": "VALIDATION_ERROR"
+                                                },
+                                                "category": {
+                                                    "type": "string",
+                                                    "example": "validation"
+                                                },
+                                                "message": {
+                                                    "type": "string"
+                                                },
+                                                "details": {
+                                                    "type": "object"
+                                                }
+                                            },
+                                            "type": "object"
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/orders/{orderId}/payment": {
+            "post": {
+                "tags": [
+                    "Orders"
+                ],
+                "summary": "Process a simulated payment",
+                "description": "Submits a simulated payment for an assembled order. Validates the payment method and that every seat lock is still valid, is idempotent against already-confirmed orders, and returns a SUCCEEDED or FAILED result.",
+                "operationId": "processPayment",
+                "parameters": [
+                    {
+                        "name": "orderId",
+                        "in": "path",
+                        "description": "UUID of the order to pay for",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "required": [
+                                    "method"
+                                ],
+                                "properties": {
+                                    "method": {
+                                        "type": "string",
+                                        "enum": [
+                                            "debit_card",
+                                            "bank_transfer",
+                                            "crypto_wallet"
+                                        ]
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Payment processed; SUCCEEDED confirms the order, FAILED leaves it unchanged",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "oneOf": [
+                                        {
+                                            "properties": {
+                                                "data": {
+                                                    "properties": {
+                                                        "status": {
+                                                            "type": "string",
+                                                            "example": "SUCCEEDED"
+                                                        },
+                                                        "payment_id": {
+                                                            "type": "string",
+                                                            "format": "uuid"
+                                                        },
+                                                        "order_id": {
+                                                            "type": "string",
+                                                            "format": "uuid"
+                                                        },
+                                                        "order_status": {
+                                                            "type": "string",
+                                                            "example": "CONFIRMED"
+                                                        },
+                                                        "method": {
+                                                            "type": "string",
+                                                            "example": "debit_card"
+                                                        },
+                                                        "booking_reference": {
+                                                            "type": "string",
+                                                            "example": "BK-AB12CD34EF"
+                                                        }
+                                                    },
+                                                    "type": "object"
+                                                }
+                                            },
+                                            "type": "object"
+                                        },
+                                        {
+                                            "properties": {
+                                                "error": {
+                                                    "properties": {
+                                                        "code": {
+                                                            "type": "string",
+                                                            "example": "PAYMENT_FAILED"
+                                                        },
+                                                        "category": {
+                                                            "type": "string",
+                                                            "example": "payment_failed"
+                                                        },
+                                                        "message": {
+                                                            "type": "string"
+                                                        },
+                                                        "details": {
+                                                            "type": "object"
+                                                        }
+                                                    },
+                                                    "type": "object"
+                                                }
+                                            },
+                                            "type": "object"
+                                        }
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "Order already confirmed, or a seat lock has expired",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "error": {
+                                            "properties": {
+                                                "code": {
+                                                    "type": "string",
+                                                    "example": "CONFLICT"
+                                                },
+                                                "category": {
+                                                    "type": "string",
+                                                    "example": "conflict"
+                                                },
+                                                "message": {
+                                                    "type": "string"
+                                                },
+                                                "details": {
+                                                    "type": "object"
+                                                }
+                                            },
+                                            "type": "object"
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Unsupported payment method",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "error": {
+                                            "properties": {
+                                                "code": {
+                                                    "type": "string",
+                                                    "example": "VALIDATION_ERROR"
+                                                },
+                                                "category": {
+                                                    "type": "string",
+                                                    "example": "validation"
+                                                },
+                                                "message": {
+                                                    "type": "string"
+                                                },
+                                                "details": {
+                                                    "type": "object"
+                                                }
+                                            },
+                                            "type": "object"
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Order not found",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "error": {
+                                            "properties": {
+                                                "code": {
+                                                    "type": "string",
+                                                    "example": "NOT_FOUND"
+                                                },
+                                                "category": {
+                                                    "type": "string",
+                                                    "example": "not_found"
+                                                },
+                                                "message": {
+                                                    "type": "string"
+                                                },
+                                                "details": {
+                                                    "type": "object"
+                                                }
+                                            },
+                                            "type": "object"
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/showtimes/{showtimeId}/subscribe": {
+            "post": {
+                "tags": [
+                    "Realtime"
+                ],
+                "summary": "Subscribe to a showtime's real-time seat-status channel",
+                "description": "Establishes a subscription to the showtime.{showtimeId} channel and returns the initial seat-status snapshot. A `snapshot` event is also broadcast on the channel within 1 second. Unknown showtimes are rejected with 404 and no subscription is registered.",
+                "operationId": "subscribeToShowtime",
+                "parameters": [
+                    {
+                        "name": "showtimeId",
+                        "in": "path",
+                        "description": "UUID of the showtime",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid",
+                            "example": "550e8400-e29b-41d4-a716-446655440000"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Subscription established; initial snapshot returned",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "data": {
+                                            "properties": {
+                                                "channel": {
+                                                    "type": "string",
+                                                    "example": "showtime.550e8400-e29b-41d4-a716-446655440000"
+                                                },
+                                                "event": {
+                                                    "type": "string",
+                                                    "example": "snapshot"
+                                                },
+                                                "seats": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "properties": {
+                                                            "seat_id": {
+                                                                "type": "string",
+                                                                "format": "uuid"
+                                                            },
+                                                            "status": {
+                                                                "type": "string",
+                                                                "example": "AVAILABLE",
+                                                                "enum": [
+                                                                    "AVAILABLE",
+                                                                    "LOCKED",
+                                                                    "BOOKED",
+                                                                    "UNAVAILABLE"
+                                                                ]
+                                                            }
+                                                        },
+                                                        "type": "object"
+                                                    }
+                                                }
+                                            },
+                                            "type": "object"
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Showtime not found — subscription rejected, no partial subscription registered",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "error": {
+                                            "properties": {
+                                                "code": {
+                                                    "type": "string",
+                                                    "example": "NOT_FOUND"
+                                                },
+                                                "category": {
+                                                    "type": "string",
+                                                    "example": "not_found"
+                                                },
+                                                "message": {
+                                                    "type": "string"
+                                                },
+                                                "details": {
+                                                    "type": "object"
+                                                }
+                                            },
+                                            "type": "object"
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Missing or malformed showtime identifier",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "error": {
+                                            "properties": {
+                                                "code": {
+                                                    "type": "string",
+                                                    "example": "VALIDATION_ERROR"
+                                                },
+                                                "category": {
+                                                    "type": "string",
+                                                    "example": "validation"
+                                                },
+                                                "message": {
+                                                    "type": "string"
+                                                },
+                                                "details": {
+                                                    "type": "object"
+                                                }
+                                            },
+                                            "type": "object"
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/movies/{movieId}/reviews": {
+            "get": {
+                "tags": [
+                    "Catalog"
+                ],
+                "summary": "Get ratings and reviews for a movie",
+                "description": "Returns the aggregate rating, total count, 1–5 star breakdown, and a paginated most-recent-first list of reviews for the given movie.",
+                "operationId": "listMovieReviews",
+                "parameters": [
+                    {
+                        "name": "movieId",
+                        "in": "path",
+                        "description": "UUID of the movie",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid",
+                            "example": "550e8400-e29b-41d4-a716-446655440000"
+                        }
+                    },
+                    {
+                        "name": "page",
+                        "in": "query",
+                        "description": "Page number (1-based)",
+                        "required": false,
+                        "schema": {
+                            "type": "integer",
+                            "default": 1,
+                            "minimum": 1
+                        }
+                    },
+                    {
+                        "name": "page_size",
+                        "in": "query",
+                        "description": "Number of reviews per page (1–100, default 20)",
+                        "required": false,
+                        "schema": {
+                            "type": "integer",
+                            "default": 20,
+                            "maximum": 100,
+                            "minimum": 1
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Reviews and aggregate data",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "data": {
+                                            "properties": {
+                                                "aggregate_rating": {
+                                                    "type": "number",
+                                                    "format": "float",
+                                                    "example": 4.2
+                                                },
+                                                "total_count": {
+                                                    "type": "integer",
+                                                    "example": 15
+                                                },
+                                                "breakdown": {
+                                                    "properties": {
+                                                        "1": {
+                                                            "type": "integer"
+                                                        },
+                                                        "2": {
+                                                            "type": "integer"
+                                                        },
+                                                        "3": {
+                                                            "type": "integer"
+                                                        },
+                                                        "4": {
+                                                            "type": "integer"
+                                                        },
+                                                        "5": {
+                                                            "type": "integer"
+                                                        }
+                                                    },
+                                                    "type": "object"
+                                                },
+                                                "reviews": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "properties": {
+                                                            "id": {
+                                                                "type": "string",
+                                                                "format": "uuid"
+                                                            },
+                                                            "title": {
+                                                                "type": "string"
+                                                            },
+                                                            "body": {
+                                                                "type": "string"
+                                                            },
+                                                            "stars": {
+                                                                "type": "integer",
+                                                                "maximum": 5,
+                                                                "minimum": 1
+                                                            },
+                                                            "created_at": {
+                                                                "type": "string",
+                                                                "format": "date-time"
+                                                            }
+                                                        },
+                                                        "type": "object"
+                                                    }
+                                                },
+                                                "pagination": {
+                                                    "properties": {
+                                                        "current_page": {
+                                                            "type": "integer"
+                                                        },
+                                                        "per_page": {
+                                                            "type": "integer"
+                                                        },
+                                                        "total": {
+                                                            "type": "integer"
+                                                        },
+                                                        "last_page": {
+                                                            "type": "integer"
+                                                        }
+                                                    },
+                                                    "type": "object"
+                                                }
+                                            },
+                                            "type": "object"
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Movie not found"
+                    },
+                    "422": {
+                        "description": "Malformed or missing movie ID"
+                    }
+                }
+            }
+        },
+        "/search": {
+            "get": {
+                "tags": [
+                    "Catalog"
+                ],
+                "summary": "Search movies or halls",
+                "description": "Case-insensitive substring search across movie titles or hall names. Returns at most 50 records per page with total-count metadata.",
+                "operationId": "search",
+                "parameters": [
+                    {
+                        "name": "type",
+                        "in": "query",
+                        "description": "Entity type to search: movies or halls",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "enum": [
+                                "movies",
+                                "halls"
+                            ]
+                        }
+                    },
+                    {
+                        "name": "q",
+                        "in": "query",
+                        "description": "Search query (1–100 characters)",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "maxLength": 100,
+                            "minLength": 1
+                        }
+                    },
+                    {
+                        "name": "page",
+                        "in": "query",
+                        "description": "Page number (1-based, default 1)",
+                        "required": false,
+                        "schema": {
+                            "type": "integer",
+                            "default": 1,
+                            "minimum": 1
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Search results",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object"
+                                            }
+                                        },
+                                        "meta": {
+                                            "properties": {
+                                                "total": {
+                                                    "type": "integer"
+                                                },
+                                                "per_page": {
+                                                    "type": "integer",
+                                                    "example": 50
+                                                },
+                                                "current_page": {
+                                                    "type": "integer"
+                                                },
+                                                "last_page": {
+                                                    "type": "integer"
+                                                }
+                                            },
+                                            "type": "object"
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Validation error – invalid type, empty query, or query > 100 chars"
+                    }
+                }
+            }
+        },
+        "/showtimes/{showtimeId}/seating-plan": {
+            "get": {
+                "tags": [
+                    "Seating Plan"
+                ],
+                "summary": "Retrieve the seating plan for a showtime",
+                "description": "Returns every seat configured for the showtime exactly once, with row, column, price, and the live merged seat status (DB status overlaid with Redis lock state).",
+                "operationId": "getSeatingPlan",
+                "parameters": [
+                    {
+                        "name": "showtimeId",
+                        "in": "path",
+                        "description": "UUID of the showtime",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid",
+                            "example": "550e8400-e29b-41d4-a716-446655440000"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Seating plan returned successfully",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "properties": {
+                                                    "seat_id": {
+                                                        "type": "string",
+                                                        "format": "uuid"
+                                                    },
+                                                    "row_letter": {
+                                                        "type": "string",
+                                                        "example": "A"
+                                                    },
+                                                    "column_number": {
+                                                        "type": "integer",
+                                                        "example": 3
+                                                    },
+                                                    "price": {
+                                                        "type": "string",
+                                                        "example": "3500.00"
+                                                    },
+                                                    "status": {
+                                                        "type": "string",
+                                                        "example": "AVAILABLE",
+                                                        "enum": [
+                                                            "AVAILABLE",
+                                                            "LOCKED",
+                                                            "BOOKED",
+                                                            "UNAVAILABLE"
+                                                        ]
+                                                    }
+                                                },
+                                                "type": "object"
+                                            }
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Showtime not found",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "error": {
+                                            "properties": {
+                                                "code": {
+                                                    "type": "string",
+                                                    "example": "NOT_FOUND"
+                                                },
+                                                "category": {
+                                                    "type": "string",
+                                                    "example": "not_found"
+                                                },
+                                                "message": {
+                                                    "type": "string"
+                                                },
+                                                "details": {
+                                                    "type": "object"
+                                                }
+                                            },
+                                            "type": "object"
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Missing or malformed showtime identifier",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "error": {
+                                            "properties": {
+                                                "code": {
+                                                    "type": "string",
+                                                    "example": "VALIDATION_ERROR"
+                                                },
+                                                "category": {
+                                                    "type": "string",
+                                                    "example": "validation"
+                                                },
+                                                "message": {
+                                                    "type": "string"
+                                                },
+                                                "details": {
+                                                    "type": "object"
+                                                }
+                                            },
+                                            "type": "object"
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    },
+    "components": {
+        "securitySchemes": {
+            "bearerAuth": {
+                "type": "http",
+                "description": "Customer identity is resolved from the Authorization bearer token. Provide the token as: Bearer &lt;token&gt;.",
+                "bearerFormat": "Opaque",
+                "scheme": "bearer"
+            }
+        }
+    },
+    "tags": [
+        {
+            "name": "Bookings",
+            "description": "Booking confirmation and retrieval"
+        },
+        {
+            "name": "Catalog",
+            "description": "Movies, reviews, search, cinemas, halls, and showtimes"
+        },
+        {
+            "name": "Food & Beverages",
+            "description": "Food and beverage catalog"
+        },
+        {
+            "name": "Seat Locking",
+            "description": "Acquire, extend, and release seat locks"
+        },
+        {
+            "name": "Orders",
+            "description": "Order assembly, pricing, payment, and confirmation"
+        },
+        {
+            "name": "Realtime",
+            "description": "Real-time seat-status subscription (WebSocket via Laravel Reverb)"
+        },
+        {
+            "name": "Seating Plan",
+            "description": "Seating plan retrieval for a showtime"
+        }
+    ]
+}

@@ -1,0 +1,53 @@
+# All PHP services share the same image, the project .env file, and the
+# docker network. The project-root .env (created during setup) is the single
+# source of truth for configuration — including a real, shared APP_KEY — and
+# is bind-mounted so changes on the host take effect without a rebuild.
+x-php-service: &php-service
+  image: test-api-app
+  volumes:
+    - ./.env:/app/.env
+  networks:
+    - cinema-booking-api
+
+services:
+  app:
+    <<: *php-service
+    build: .
+    ports:
+      - "9000:8000"
+    environment:
+      RUN_MIGRATIONS: "true"
+    depends_on:
+      redis:
+        condition: service_started
+
+  queue:
+    <<: *php-service
+    command: php artisan queue:work --tries=3
+    depends_on:
+      - app
+
+  scheduler:
+    <<: *php-service
+    command: bash -c "while true; do php artisan schedule:run --no-interaction; sleep 60; done"
+    depends_on:
+      - app
+
+  reverb:
+    <<: *php-service
+    command: php artisan reverb:start --host=0.0.0.0 --port=8080
+    ports:
+      - "9080:8080"
+    depends_on:
+      - app
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6380:6379"
+    networks:
+      - cinema-booking-api
+
+networks:
+  cinema-booking-api:
+    name: cinema-booking-api
